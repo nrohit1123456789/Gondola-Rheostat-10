@@ -11,69 +11,202 @@ const statusBadge = document.getElementById("statusBadge");
 const controlStatus = document.getElementById("controlStatus");
 const navButtons = document.querySelectorAll(".nav-button");
 
-function drawMountainScene() {
-  const { width, height } = canvas;
-
+function drawSky(width, height) {
   const sky = context.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#91c8d4");
-  sky.addColorStop(1, "#dfe9d8");
+  sky.addColorStop(0, "#75b8cf");
+  sky.addColorStop(0.68, "#d9edf0");
+  sky.addColorStop(1, "#f1ead8");
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);
 
-  context.fillStyle = "#f7d978";
+  context.fillStyle = "#f7d76b";
   context.beginPath();
-  context.arc(width * 0.78, height * 0.19, 48, 0, Math.PI * 2);
+  context.arc(width * 0.82, height * 0.16, 34, 0, Math.PI * 2);
+  context.fill();
+}
+
+function drawCloud(x, y, scale = 1) {
+  context.save();
+  context.translate(x, y);
+  context.scale(scale, scale);
+  context.fillStyle = "rgba(255, 255, 255, 0.82)";
+  context.beginPath();
+  context.arc(0, 10, 18, 0, Math.PI * 2);
+  context.arc(22, 0, 25, 0, Math.PI * 2);
+  context.arc(50, 12, 19, 0, Math.PI * 2);
+  context.rect(0, 10, 50, 20);
+  context.fill();
+  context.restore();
+}
+
+function drawMountainRange(points, fill, snowFill) {
+  context.fillStyle = fill;
+  context.beginPath();
+  context.moveTo(points[0][0], points[0][1]);
+  points.slice(1).forEach(([x, y]) => context.lineTo(x, y));
+  context.lineTo(canvas.width, canvas.height);
+  context.lineTo(0, canvas.height);
+  context.closePath();
   context.fill();
 
-  context.fillStyle = "#718c91";
+  if (snowFill) {
+    context.fillStyle = snowFill;
+    points.slice(1).forEach(([peakX, peakY], index) => {
+      if (peakY > canvas.height * 0.42) return;
+      const previous = points[index] || points[0];
+      const next = points[index + 2] || [peakX + 120, canvas.height * 0.68];
+      context.beginPath();
+      context.moveTo(peakX - (peakX - previous[0]) * 0.22, peakY + 38);
+      context.lineTo(peakX, peakY);
+      context.lineTo(peakX + (next[0] - peakX) * 0.22, peakY + 38);
+      context.lineTo(peakX + 18, peakY + 29);
+      context.lineTo(peakX, peakY + 55);
+      context.closePath();
+      context.fill();
+    });
+  }
+}
+
+function drawGround(width, height) {
+  context.fillStyle = "#78937a";
   context.beginPath();
-  context.moveTo(0, height * 0.72);
-  context.lineTo(width * 0.18, height * 0.38);
-  context.lineTo(width * 0.31, height * 0.65);
-  context.lineTo(width * 0.49, height * 0.27);
-  context.lineTo(width * 0.67, height * 0.66);
-  context.lineTo(width * 0.82, height * 0.36);
-  context.lineTo(width, height * 0.68);
+  context.moveTo(0, height * 0.73);
+  context.quadraticCurveTo(width * 0.18, height * 0.65, width * 0.38, height * 0.73);
+  context.quadraticCurveTo(width * 0.62, height * 0.82, width * 0.82, height * 0.68);
+  context.quadraticCurveTo(width * 0.92, height * 0.64, width, height * 0.69);
   context.lineTo(width, height);
   context.lineTo(0, height);
   context.closePath();
   context.fill();
 
-  context.fillStyle = "#edf1e9";
+  context.fillStyle = "#3f6753";
   context.beginPath();
-  context.moveTo(width * 0.49, height * 0.27);
-  context.lineTo(width * 0.41, height * 0.43);
-  context.lineTo(width * 0.47, height * 0.39);
-  context.lineTo(width * 0.52, height * 0.44);
-  context.lineTo(width * 0.57, height * 0.38);
-  context.closePath();
-  context.fill();
-
-  context.fillStyle = "#35594f";
-  context.beginPath();
-  context.moveTo(0, height * 0.78);
-  context.quadraticCurveTo(width * 0.25, height * 0.64, width * 0.5, height * 0.79);
-  context.quadraticCurveTo(width * 0.76, height * 0.62, width, height * 0.76);
+  context.moveTo(0, height * 0.82);
+  context.quadraticCurveTo(width * 0.24, height * 0.75, width * 0.48, height * 0.84);
+  context.quadraticCurveTo(width * 0.76, height * 0.91, width, height * 0.77);
   context.lineTo(width, height);
   context.lineTo(0, height);
   context.closePath();
   context.fill();
 
-  context.strokeStyle = "rgba(17, 29, 43, 0.72)";
+  context.strokeStyle = "rgba(232, 224, 190, 0.34)";
+  context.lineWidth = 2;
+  for (let x = 30; x < width; x += 54) {
+    context.beginPath();
+    context.moveTo(x, height);
+    context.lineTo(x + 38, height * 0.78);
+    context.stroke();
+  }
+}
+
+function drawCableLines(width, height) {
+  const cableY = height * 0.46;
+  context.save();
+  context.strokeStyle = "#263745";
   context.lineWidth = 3;
   context.beginPath();
-  context.moveTo(width * 0.12, height * 0.56);
-  context.quadraticCurveTo(width * 0.5, height * 0.38, width * 0.88, height * 0.54);
+  context.moveTo(width * 0.12, cableY);
+  context.lineTo(width * 0.88, cableY);
   context.stroke();
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(width * 0.12, cableY + 7);
+  context.lineTo(width * 0.88, cableY + 7);
+  context.stroke();
+  context.restore();
+}
 
+function drawTower(x, baseY, height) {
+  const topY = baseY - height;
+  context.save();
+  context.fillStyle = "#35454f";
+  context.fillRect(x - 5, topY, 10, height);
+  context.strokeStyle = "#35454f";
+  context.lineWidth = 5;
+  context.beginPath();
+  context.moveTo(x - 26, baseY);
+  context.lineTo(x - 5, topY + 18);
+  context.lineTo(x + 26, baseY);
+  context.moveTo(x - 18, baseY - height * 0.35);
+  context.lineTo(x + 18, baseY - height * 0.35);
+  context.moveTo(x - 14, baseY - height * 0.18);
+  context.lineTo(x + 14, baseY - height * 0.18);
+  context.stroke();
+  context.fillStyle = "#263745";
+  context.fillRect(x - 14, topY - 7, 28, 8);
+  context.restore();
+}
+
+function drawStation(x, baseY, label, mirrored = false) {
+  const stationWidth = 112;
+  context.save();
+  context.translate(x, baseY);
+  if (mirrored) context.scale(-1, 1);
+
+  context.fillStyle = "#263745";
+  context.fillRect(-7, -96, 14, 96);
   context.fillStyle = "#ed6a42";
-  context.fillRect(width * 0.47, height * 0.49, width * 0.08, height * 0.095);
+  context.beginPath();
+  context.moveTo(-68, -96);
+  context.lineTo(68, -96);
+  context.lineTo(52, -126);
+  context.lineTo(-52, -126);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#f2e7cf";
+  context.fillRect(-57, -96, stationWidth, 72);
   context.fillStyle = "#17293a";
-  context.fillRect(width * 0.49, height * 0.515, width * 0.04, height * 0.035);
+  context.fillRect(-43, -76, 86, 52);
+  context.fillStyle = "#83bac3";
+  context.fillRect(-35, -68, 70, 36);
+  context.fillStyle = "#263745";
+  context.fillRect(-64, -24, 128, 10);
+  context.restore();
+
+  context.save();
+  context.fillStyle = "#263745";
+  context.font = "700 14px Manrope, sans-serif";
+  context.textAlign = "center";
+  context.fillText(label, x, baseY + 25);
+  context.restore();
+}
+
+function drawMountainScene() {
+  const { width, height } = canvas;
+  drawSky(width, height);
+  drawCloud(width * 0.16, height * 0.16, 0.9);
+  drawCloud(width * 0.62, height * 0.09, 0.7);
+
+  drawMountainRange([
+    [0, height * 0.72],
+    [width * 0.18, height * 0.43],
+    [width * 0.31, height * 0.66],
+    [width * 0.50, height * 0.31],
+    [width * 0.67, height * 0.64],
+    [width * 0.82, height * 0.39],
+    [width, height * 0.64]
+  ], "#718c91", "#edf1e9");
+
+  drawMountainRange([
+    [0, height * 0.82],
+    [width * 0.12, height * 0.58],
+    [width * 0.27, height * 0.77],
+    [width * 0.43, height * 0.48],
+    [width * 0.59, height * 0.74],
+    [width * 0.77, height * 0.52],
+    [width, height * 0.70]
+  ], "#526f65", "#dfe8df");
+
+  drawGround(width, height);
+  drawCableLines(width, height);
+  drawTower(width * 0.38, height * 0.72, height * 0.27);
+  drawTower(width * 0.62, height * 0.69, height * 0.25);
+  drawStation(width * 0.10, height * 0.70, "VALLEY STATION");
+  drawStation(width * 0.90, height * 0.70, "SUMMIT STATION", true);
 
   context.fillStyle = "rgba(247, 250, 248, 0.9)";
-  context.font = "700 20px Manrope, sans-serif";
-  context.fillText("ROUTE 07-A", 26, 38);
+  context.font = "700 18px Manrope, sans-serif";
+  context.fillText("ROUTE 07-A", 24, 34);
 }
 
 function showInstructions() {
