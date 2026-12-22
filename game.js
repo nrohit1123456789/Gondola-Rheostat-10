@@ -11,6 +11,9 @@ const statusBadge = document.getElementById("statusBadge");
 const controlStatus = document.getElementById("controlStatus");
 const navButtons = document.querySelectorAll(".nav-button");
 
+let cableSystem = null;
+let lastFrameTimestamp = 0;
+
 function drawSky(width, height) {
   const sky = context.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#75b8cf");
@@ -148,10 +151,120 @@ function createCableSystem(width, height) {
 
 function cablePointAt(cable, progress) {
   const clampedProgress = Math.max(0, Math.min(1, progress));
+  const points = [cable.start, ...cable.supports, cable.end];
+  const targetX = points[0].x + (points[points.length - 1].x - points[0].x) * clampedProgress;
+
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const segmentStart = points[index];
+    const segmentEnd = points[index + 1];
+    if (targetX <= segmentEnd.x || index === points.length - 2) {
+      const segmentWidth = segmentEnd.x - segmentStart.x;
+      const segmentProgress = segmentWidth === 0 ? 0 : (targetX - segmentStart.x) / segmentWidth;
+      return {
+        x: targetX,
+        y: segmentStart.y + (segmentEnd.y - segmentStart.y) * segmentProgress + cable.yOffset
+      };
+    }
+  }
+
   return {
-    x: cable.start.x + (cable.end.x - cable.start.x) * clampedProgress,
-    y: cable.start.y + (cable.end.y - cable.start.y) * clampedProgress + cable.yOffset
+    x: cable.end.x,
+    y: cable.end.y + cable.yOffset
   };
+}
+
+class Gondola {
+  constructor({ cableId, progress, size, speed, direction, color = "#ed6a42" }) {
+    this.position = progress;
+    this.size = size;
+    this.speed = speed;
+    this.direction = direction;
+    this.cableAssignment = cableId;
+    this.color = color;
+  }
+
+  update(deltaMilliseconds) {
+    this.position += this.direction * this.speed * deltaMilliseconds / 1000;
+    if (this.position > 1) this.position = 0;
+    if (this.position < 0) this.position = 1;
+  }
+}
+
+function createGondolas(system) {
+  const haulCable = system.cables.find((cable) => cable.id === "haul-cable");
+  const gondolas = [
+    new Gondola({ cableId: "haul-cable", progress: 0.18, size: { width: 58, height: 38 }, speed: 0.032, direction: 1, color: "#ed6a42" }),
+    new Gondola({ cableId: "haul-cable", progress: 0.48, size: { width: 54, height: 36 }, speed: 0.025, direction: 1, color: "#f1b24a" }),
+    new Gondola({ cableId: "haul-cable", progress: 0.76, size: { width: 60, height: 40 }, speed: 0.028, direction: -1, color: "#d85d42" })
+  ];
+  haulCable.gondolas.push(...gondolas);
+  return gondolas;
+}
+
+function updateGondolas(system, timestamp) {
+  const delta = lastFrameTimestamp === 0 ? 0 : timestamp - lastFrameTimestamp;
+  system.cables.forEach((cable) => {
+    cable.gondolas.forEach((gondola) => gondola.update(delta));
+  });
+  lastFrameTimestamp = timestamp;
+}
+
+function drawGondola(gondola, cable, timestamp) {
+  const sway = cable.sway.amplitude * Math.sin(timestamp * cable.sway.speed + cable.sway.phase);
+  const attachment = cablePointAt(cable, gondola.position);
+  attachment.y += sway;
+
+  const cabinWidth = gondola.size.width;
+  const cabinHeight = gondola.size.height;
+  const cabinTop = attachment.y + 25;
+
+  context.save();
+  context.strokeStyle = "#263745";
+  context.fillStyle = "#263745";
+  context.lineWidth = 3;
+
+  context.beginPath();
+  context.moveTo(attachment.x - 8, attachment.y - 2);
+  context.lineTo(attachment.x - 8, cabinTop - 4);
+  context.moveTo(attachment.x + 8, attachment.y - 2);
+  context.lineTo(attachment.x + 8, cabinTop - 4);
+  context.stroke();
+
+  context.beginPath();
+  context.arc(attachment.x - 8, attachment.y - 2, 4, 0, Math.PI * 2);
+  context.arc(attachment.x + 8, attachment.y - 2, 4, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = gondola.color;
+  context.strokeStyle = "#263745";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(attachment.x - cabinWidth / 2, cabinTop);
+  context.lineTo(attachment.x - cabinWidth * 0.43, cabinTop + cabinHeight);
+  context.quadraticCurveTo(attachment.x, cabinTop + cabinHeight + 5, attachment.x + cabinWidth * 0.43, cabinTop + cabinHeight);
+  context.lineTo(attachment.x + cabinWidth / 2, cabinTop);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#bce0e5";
+  context.strokeStyle = "#263745";
+  context.lineWidth = 2;
+  const windowWidth = cabinWidth * 0.32;
+  context.fillRect(attachment.x - windowWidth - 3, cabinTop + 9, windowWidth, cabinHeight * 0.38);
+  context.strokeRect(attachment.x - windowWidth - 3, cabinTop + 9, windowWidth, cabinHeight * 0.38);
+  context.fillRect(attachment.x + 3, cabinTop + 9, windowWidth, cabinHeight * 0.38);
+  context.strokeRect(attachment.x + 3, cabinTop + 9, windowWidth, cabinHeight * 0.38);
+
+  context.fillStyle = "#263745";
+  context.fillRect(attachment.x - 3, cabinTop + 8, 6, cabinHeight * 0.42);
+  context.restore();
+}
+
+function drawGondolas(system, timestamp) {
+  system.cables.forEach((cable) => {
+    cable.gondolas.forEach((gondola) => drawGondola(gondola, cable, timestamp));
+  });
 }
 
 function drawCable(cable, timestamp = 0) {
@@ -267,7 +380,11 @@ function drawStation(x, baseY, label, mirrored = false) {
 
 function drawMountainScene(timestamp = 0) {
   const { width, height } = canvas;
-  const cableSystem = createCableSystem(width, height);
+  if (!cableSystem) {
+    cableSystem = createCableSystem(width, height);
+    createGondolas(cableSystem);
+  }
+  updateGondolas(cableSystem, timestamp);
   updateCableSystem(cableSystem, timestamp);
   drawSky(width, height);
   drawCloud(width * 0.16, height * 0.16, 0.9);
@@ -299,6 +416,7 @@ function drawMountainScene(timestamp = 0) {
   drawStation(width * 0.10, height * 0.70, "VALLEY STATION");
   drawStation(width * 0.90, height * 0.70, "SUMMIT STATION", true);
   drawCableSystem(cableSystem, timestamp);
+  drawGondolas(cableSystem, timestamp);
 
   context.fillStyle = "rgba(247, 250, 248, 0.9)";
   context.font = "700 18px Manrope, sans-serif";
