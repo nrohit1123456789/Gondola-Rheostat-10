@@ -99,21 +99,115 @@ function drawGround(width, height) {
   }
 }
 
-function drawCableLines(width, height) {
-  const cableY = height * 0.46;
+function createCableSystem(width, height) {
+  const stationLeft = { x: width * 0.12, y: height * 0.467 };
+  const stationRight = { x: width * 0.88, y: height * 0.467 };
+  const towerOne = { x: width * 0.38, y: height * 0.443 };
+  const towerTwo = { x: width * 0.62, y: height * 0.44 };
+
+  const cables = [
+    {
+      id: "haul-cable",
+      name: "Haul cable",
+      type: "haul",
+      start: stationLeft,
+      end: stationRight,
+      supports: [towerOne, towerTwo],
+      yOffset: 0,
+      lineWidth: 3,
+      color: "#263745",
+      sway: { amplitude: 1.2, phase: 0, speed: 0.001 },
+      gondolas: []
+    },
+    {
+      id: "counter-cable",
+      name: "Counter cable",
+      type: "counter",
+      start: stationLeft,
+      end: stationRight,
+      supports: [towerOne, towerTwo],
+      yOffset: 7,
+      lineWidth: 1,
+      color: "#52636d",
+      sway: { amplitude: 0.8, phase: 1.8, speed: 0.0008 },
+      gondolas: []
+    }
+  ];
+
+  const sheaves = [stationLeft, ...cables[0].supports, stationRight].map((position, index) => ({
+    id: `sheave-${index}`,
+    x: position.x,
+    y: position.y,
+    radius: index === 0 || index === 4 ? 13 : 11,
+    rotation: 0,
+    cableIds: ["haul-cable", "counter-cable"]
+  }));
+
+  return { cables, sheaves };
+}
+
+function cablePointAt(cable, progress) {
+  const clampedProgress = Math.max(0, Math.min(1, progress));
+  return {
+    x: cable.start.x + (cable.end.x - cable.start.x) * clampedProgress,
+    y: cable.start.y + (cable.end.y - cable.start.y) * clampedProgress + cable.yOffset
+  };
+}
+
+function drawCable(cable, timestamp = 0) {
+  const sway = cable.sway.amplitude * Math.sin(timestamp * cable.sway.speed + cable.sway.phase);
   context.save();
-  context.strokeStyle = "#263745";
-  context.lineWidth = 3;
+  context.strokeStyle = cable.color;
+  context.lineWidth = cable.lineWidth;
   context.beginPath();
-  context.moveTo(width * 0.12, cableY);
-  context.lineTo(width * 0.88, cableY);
-  context.stroke();
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(width * 0.12, cableY + 7);
-  context.lineTo(width * 0.88, cableY + 7);
+  context.moveTo(cable.start.x, cable.start.y + cable.yOffset + sway);
+  cable.supports.forEach((support) => {
+    context.lineTo(support.x, support.y + cable.yOffset + sway);
+  });
+  context.lineTo(cable.end.x, cable.end.y + cable.yOffset + sway);
   context.stroke();
   context.restore();
+}
+
+function drawSheave(sheave) {
+  context.save();
+  context.translate(sheave.x, sheave.y);
+  context.rotate(sheave.rotation);
+  context.fillStyle = "#d6dde0";
+  context.strokeStyle = "#263745";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.arc(0, 0, sheave.radius, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#263745";
+  context.beginPath();
+  context.arc(0, 0, 3, 0, Math.PI * 2);
+  context.fill();
+
+  for (let spoke = 0; spoke < 8; spoke += 1) {
+    const angle = spoke * Math.PI / 4;
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(Math.cos(angle) * (sheave.radius - 4), Math.sin(angle) * (sheave.radius - 4));
+    context.stroke();
+  }
+  context.restore();
+}
+
+function updateCableSystem(cableSystem, timestamp) {
+  cableSystem.cables.forEach((cable) => {
+    cable.sway.phase = cable.sway.phase;
+  });
+  cableSystem.sheaves.forEach((sheave) => {
+    sheave.rotation = timestamp * 0.00012;
+  });
+}
+
+function drawCableSystem(cableSystem, timestamp) {
+  cableSystem.cables.forEach((cable) => drawCable(cable, timestamp));
+  cableSystem.sheaves.forEach((sheave) => drawSheave(sheave));
 }
 
 function drawTower(x, baseY, height) {
@@ -171,8 +265,10 @@ function drawStation(x, baseY, label, mirrored = false) {
   context.restore();
 }
 
-function drawMountainScene() {
+function drawMountainScene(timestamp = 0) {
   const { width, height } = canvas;
+  const cableSystem = createCableSystem(width, height);
+  updateCableSystem(cableSystem, timestamp);
   drawSky(width, height);
   drawCloud(width * 0.16, height * 0.16, 0.9);
   drawCloud(width * 0.62, height * 0.09, 0.7);
@@ -198,11 +294,11 @@ function drawMountainScene() {
   ], "#526f65", "#dfe8df");
 
   drawGround(width, height);
-  drawCableLines(width, height);
   drawTower(width * 0.38, height * 0.72, height * 0.27);
   drawTower(width * 0.62, height * 0.69, height * 0.25);
   drawStation(width * 0.10, height * 0.70, "VALLEY STATION");
   drawStation(width * 0.90, height * 0.70, "SUMMIT STATION", true);
+  drawCableSystem(cableSystem, timestamp);
 
   context.fillStyle = "rgba(247, 250, 248, 0.9)";
   context.font = "700 18px Manrope, sans-serif";
@@ -260,4 +356,9 @@ instructionsDialog.addEventListener("click", (event) => {
   }
 });
 
-drawMountainScene();
+function renderCableScene(timestamp) {
+  drawMountainScene(timestamp);
+  window.requestAnimationFrame(renderCableScene);
+}
+
+window.requestAnimationFrame(renderCableScene);
