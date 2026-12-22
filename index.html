@@ -7,14 +7,88 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-container">
-    <h1>Gondola Rheostat</h1>
-    <div class="canvas-wrapper">
-      <canvas id="gameCanvas" width="960" height="540">
-        Your browser does not support HTML5 Canvas.
-      </canvas>
-    </div>
+  <main class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Gondola Rheostat home">
+        <span class="brand-mark" aria-hidden="true">GR</span>
+        <span>Gondola Rheostat</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-button active" type="button" data-section="game">Play</button>
+        <button class="nav-button" type="button" data-section="instructions">Instructions</button>
+        <button class="nav-button" type="button" data-section="about">About</button>
+      </nav>
+    </header>
+
+    <section class="game-layout" id="game" aria-label="Gondola Rheostat game">
+      <div class="game-column">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow">Mountain Transit Division</p>
+            <h1>Gondola Rheostat</h1>
+          </div>
+          <span class="status-badge" id="statusBadge">Ready</span>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="gameCanvas" width="960" height="540">
+            Your browser does not support HTML5 Canvas.
+          </canvas>
+          <div class="canvas-caption" aria-hidden="true">Alpine Route 07</div>
+        </div>
+
+        <div class="game-actions">
+          <button class="button button-primary" id="startButton" type="button">Start Game</button>
+          <button class="button button-secondary" id="instructionsButton" type="button">Instructions</button>
+        </div>
+      </div>
+
+      <aside class="info-panel" id="about" aria-labelledby="overviewTitle">
+        <p class="panel-kicker">Route Console</p>
+        <h2 id="overviewTitle">Summit Route</h2>
+        <dl class="route-stats">
+          <div>
+            <dt>Elevation</dt>
+            <dd>2,840 m</dd>
+          </div>
+          <div>
+            <dt>Conditions</dt>
+            <dd>Clear</dd>
+          </div>
+          <div>
+            <dt>Route</dt>
+            <dd>07-A</dd>
+          </div>
+        </dl>
+
+        <div class="panel-section">
+          <h3>Mission Brief</h3>
+          <p>Balance the mountain gondola and keep the cableway running smoothly.</p>
+        </div>
+
+        <div class="panel-section">
+          <h3>Control Status</h3>
+          <div class="control-state">
+            <span class="state-light"></span>
+            <span id="controlStatus">System standby</span>
+          </div>
+        </div>
+      </aside>
+    </section>
   </main>
+
+  <dialog class="instructions-dialog" id="instructionsDialog" aria-labelledby="instructionsTitle">
+    <button class="dialog-close" id="closeInstructions" type="button" aria-label="Close instructions">×</button>
+    <p class="panel-kicker">Operator Guide</p>
+    <h2 id="instructionsTitle">How to Play</h2>
+    <ol>
+      <li>Press <strong>Start Game</strong> to initialize the route.</li>
+      <li>Gameplay controls will be available in the final version.</li>
+      <li>Keep an eye on the route console for changing conditions.</li>
+    </ol>
+    <button class="button button-primary" id="dialogDone" type="button">Got it</button>
+  </dialog>
+
   <script src="game.js"></script>
 </body>
 </html>
