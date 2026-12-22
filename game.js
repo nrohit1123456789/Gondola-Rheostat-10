@@ -105,7 +105,7 @@ function drawGround(width, height) {
 function createCableSystem(width, height) {
   const stationLeft = { x: width * 0.12, y: height * 0.467 };
   const stationRight = { x: width * 0.88, y: height * 0.467 };
-  const towerOne = { x: width * 0.38, y: height * 0.443 };
+  const towerOne = { x: width * 0.38, y: height * 0.45 };
   const towerTwo = { x: width * 0.62, y: height * 0.44 };
 
   const cables = [
@@ -263,7 +263,9 @@ function drawGondola(gondola, cable, timestamp) {
 
 function drawGondolas(system, timestamp) {
   system.cables.forEach((cable) => {
-    cable.gondolas.forEach((gondola) => drawGondola(gondola, cable, timestamp));
+    cable.gondolas
+      .filter((gondola) => gondola.cableAssignment === cable.id)
+      .forEach((gondola) => drawGondola(gondola, cable, timestamp));
   });
 }
 
@@ -310,9 +312,6 @@ function drawSheave(sheave) {
 }
 
 function updateCableSystem(cableSystem, timestamp) {
-  cableSystem.cables.forEach((cable) => {
-    cable.sway.phase = cable.sway.phase;
-  });
   cableSystem.sheaves.forEach((sheave) => {
     sheave.rotation = timestamp * 0.00012;
   });
